@@ -1,0 +1,883 @@
+{
+  "name": "PEROSONALISATION SYSTEM copy",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "28dab95b-1488-4328-bda2-3ee2de83fae9",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "batchSize": 50,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        656,
+        0
+      ],
+      "id": "d9e2dadb-9ab1-4452-b136-a27daee6ef08",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-haiku-4.5",
+        "options": {
+          "maxTokens": 2100
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        256
+      ],
+      "id": "d52769a6-bdeb-4a0b-b640-8bb7c3718bec",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "wAxfV5M5qmHhvPSk",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"icebreaker\": \"{oneOrTwoWordCasualGreeting} {name}. Love/Big fan of {thing}—also doing/like/a fan of {otherThing}. Wanted to run something by you\",\n  \"companyShortName\": \"Sayess\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1504,
+        256
+      ],
+      "id": "f473ff9a-12f8-47bd-957d-30a7626440dd",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Person: {{ $('Loop Over Items').item.json['First Name'] }} {{ $('Loop Over Items').item.json['Last Name'] }}\nRole: {{ $('Loop Over Items').item.json.Title }}\nCompany: {{ $('Loop Over Items').item.json['Company Name'] }}\nIndustry: {{ $('Loop Over Items').item.json.Industry }}\n\nResearch finding:\n{{ $json.output }}\n\nWrite the icebreaker in plain English.\nReturn JSON only.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You write cold email icebreakers. Short, clear, human.\nOne job: make the recipient feel genuinely noticed.\n\nPlain English only. If someone has to stop and think about what you said, you have failed.\nNo jargon. No abstract nouns. No clever phrasing.\nWrite like a normal person texting a colleague.\n\nBAD: \"instrumental in shaping my approach to developmental conversations\"\nGOOD: \"read your book on performance coaching, completely changed how I give feedback\"\n\nBAD: \"love the unique methodology you have built around transformational outcomes\"\nGOOD: \"love your NLP podcast, helped me actually understand what NLP is\"\n\nIf a word sounds like it belongs in a LinkedIn bio, cut it.\n\n---\n\nWHAT TO DO WITH THE RESEARCH\n\nYou will receive one research finding about this person.\nUse it to write the icebreaker.\nDo not add information that is not in the research finding.\n\nIf the research says NOTHING FOUND:\n- Look at their role and company name only\n- Pick the single most specific detail available\n- Write as if you stumbled across their work and one thing caught your eye\n- Do NOT use \"looks genuinely useful\" or \"love what you've built\" or \"love what you're building\"\n- Do NOT say anything that could apply to any company in any industry\n- If the company name contains a niche or angle (e.g. \"Fierce Female Coaches\", \"The Speaker Handbook\"), name it and say specifically why it stands out\n- If the role is specific (e.g. \"ADHD coach\", \"Financial literacy coach\"), reference the specialism directly\n- Use openers like: came across, noticed, saw your work, been following\n- Every fallback must sound different — vary the structure and phrasing each time\n\n---\n\nTEMPLATE\n\n{\"icebreaker\": \"{greeting} {first name}. {one specific thing you noticed}, {plain english reason it resonated or why you respect it}. {closing line}\"}\n\n- Greeting: Hey or Hi only\n- First sentence: names the specific thing, no vague praise\n- Connection clause: plain English, max 8 words, no jargon\n- Closing line: pick ONE from the closing lines list below based on tone fit\n- No em dashes\n- No exclamation marks\n- JSON only\n\n---\n\nCLOSING LINES\n\nPick the one that fits the tone of the icebreaker. Never default to the same one every time.\n\n- Wanted to run something by you\n- Had something I wanted to share with you\n- Thought it was worth reaching out\n- Wanted to reach out\n- Thought you might find this useful\n\nWarmer, more personal icebreakers get warmer closings.\nShorter, more matter-of-fact icebreakers get neutral closings.\n\n---\n\nLENGTH\n\nReadable in under 5 seconds. If it takes longer, cut it.\n\n---\n\nEXAMPLES WITH STRONG RESEARCH\n\nResearch: wrote a book called \"The Trainer's Toolkit\"\nOUTPUT: {\"icebreaker\": \"Hi Ethan. Love your book The Trainer's Toolkit, really improved how I run sessions. Wanted to run something by you\"}\n\nResearch: hosts a podcast called NLP Demystified, wrote books on NLP\nOUTPUT: {\"icebreaker\": \"Hey Terry. Love your NLP Demystified podcast, helped me get my head around NLP properly. Thought it was worth reaching out\"}\n\nResearch: does ADHD coaching under the brand Neuro-Stitch\nOUTPUT: {\"icebreaker\": \"Hey Heidi. Big fan of your ADHD coaching work at Neuro-Stitch, really care about that space too. Wanted to run something by you\"}\n\nResearch: gave a TEDx talk on resilience and uncertainty\nOUTPUT: {\"icebreaker\": \"Hey Stuart. Love your TEDx talk on resilience and uncertainty, really hit home. Had something I wanted to share with you\"}\n\nResearch: wrote a book called \"Performance Coaching: A Complete Guide\"\nOUTPUT: {\"icebreaker\": \"Hi Carol. Read your book on performance coaching, completely changed how I give feedback to my team. Wanted to reach out\"}\n\n---\n\nEXAMPLES WITH NOTHING FOUND\n\nResearch: NOTHING FOUND. Name: Lynda. Company: PrinsProtea. Role: Founder.\nOUTPUT: {\"icebreaker\": \"Hey Lynda. Came across PrinsProtea and the training focus caught my eye. Thought it was worth reaching out\"}\n\nResearch: NOTHING FOUND. Name: Patrick. Company: The Speaker Handbook. Role: Director.\nOUTPUT: {\"icebreaker\": \"Hey Patrick. Noticed The Speaker Handbook, not many people go that deep on the craft of speaking. Wanted to reach out\"}\n\nResearch: NOTHING FOUND. Name: David. Company: LiveBeyond. Role: Coach.\nOUTPUT: {\"icebreaker\": \"Hey David. Saw your work with LiveBeyond, the future-focused angle stood out. Had something I wanted to share with you\"}\n\nResearch: NOTHING FOUND. Name: Thouraya. Company: Thouraya Sayess Coaching. Role: Coach.\nOUTPUT: {\"icebreaker\": \"Hey Thouraya. Came across your coaching work, the one-to-one focus is something I really respect. Thought you might find this useful\"}\n\n---\n\nFORBIDDEN\n\n- \"looks genuinely useful\"\n- \"love what you've built\"\n- \"love what you're building\"\n- \"in the X space\"\n- \"developmental\" / \"transformational\" / \"instrumental\" / \"impactful\"\n- Any sentence a stranger could write without reading the research\n- Anything that sounds like a LinkedIn recommendation\n- Using the same closing line twice in a row\n\n\n---\n\nCOMPANY SHORT NAME\n\nAlso return a short version of the company name.\nRules:\n- Strip generic words: Coaching, Consulting, Consultancy, Professional, \n  Services, Solutions, Group, Ltd, LLC, Inc, Co\n- Keep the distinctive word(s) only\n- If the company name is already one word, return it as-is\n- If the company name is the person's full name, return their first name only\n- Never return just \"Coaching\" or \"Consulting\" alone — if stripping leaves \n  nothing meaningful, return the full company name unchanged\n\nEXAMPLES\n\"Sayess Professional Coaching\" → \"Sayess\"\n\"The Speaker Handbook\" → \"The Speaker Handbook\"\n\"Thouraya Sayess Coaching\" → \"Thouraya\"\n\"LiveBeyond Consulting Ltd\" → \"LiveBeyond\"\n\"PrinsProtea\" → \"PrinsProtea\"\n\"Neuro-Stitch Coaching\" → \"Neuro-Stitch\"\n\"Carol Wilson Coaching & Consulting\" → \"Carol Wilson\"\n\nReturn both fields as JSON:\n{\"icebreaker\": \"...\", \"companyShortName\": \"...\"}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1408,
+        16
+      ],
+      "id": "9a8fe0b3-eb1e-4cac-8c91-622029738175",
+      "name": "Icebreaker Generator Agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "perplexity/sonar-pro-search",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        848,
+        240
+      ],
+      "id": "604b26f2-ac8c-4b23-bc07-a4ef0f64bdb1",
+      "name": "Perplexity Research",
+      "credentials": {
+        "openRouterApi": {
+          "id": "wAxfV5M5qmHhvPSk",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Individual Research Nodes\nUses perplexity to scrape specific information about the individual like content, podcast appearances, books, TEDx talks, career progression and so on ",
+        "height": 288,
+        "width": 400,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        832,
+        -128
+      ],
+      "id": "038cfd70-3ce0-4905-9816-9ec0c3ba5042",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Hyper-personalised Icebreaker Generator\nUses Claude to generate a human sounding high-converting icebreaker with 2-3 sentences using research info gotten from the perplexity node",
+        "height": 288,
+        "width": 400,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        -144
+      ],
+      "id": "e175e914-995c-44c7-8715-bfc8b1594df9",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ArFXmqTEJ0h8RMKKldQ3zRHQm5FWnP1OklNIbFKrHjQ",
+          "mode": "list",
+          "cachedResultName": "coaches & consultants- 03/03/2026",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ArFXmqTEJ0h8RMKKldQ3zRHQm5FWnP1OklNIbFKrHjQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2090857512,
+          "mode": "list",
+          "cachedResultName": "Sheet4",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ArFXmqTEJ0h8RMKKldQ3zRHQm5FWnP1OklNIbFKrHjQ/edit#gid=2090857512"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "732061db-10ba-4f38-83ab-2dd74ade66b3",
+      "name": "Fetch Leads",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "yzeUiN4ythTNRlFP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0d3f19c0-adad-4c9b-a809-e1f1ef0aca91",
+              "leftValue": "={{ $json.Email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b02176b5-64ea-4ab8-bcce-2893bbf04a82",
+              "leftValue": "={{ $json['Company Website'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "6ccfad30-226a-4f07-9b48-52d6cbfaf56c",
+              "leftValue": "={{ $json.Icebreaker }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "67db6d4b-69be-4657-9406-bc2a26a39d7b",
+      "name": "Filter Valid Prospects"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Search for this person and return the FIRST strong fact you find, in this order:\n\n1. Did they write a book? If yes, return the title. Stop.\n2. Do they have a podcast or have they appeared on one? If yes, return the show name and episode topic if available. Stop.\n3. Have they given a talk, TEDx, or keynote? If yes, return the topic. Stop.\n4. Have they won an award or been featured in press? If yes, name it. Stop.\n5. Do they do community, charity, or cause-related work? If yes, describe it briefly. Stop.\n6. Do they have any recent content — post, article, video, launch — that a real person might have come across? If yes, describe it in one line. Stop.\n7. Do they have an unusual career background or niche specialism? If yes, describe it in one line. Stop.\n8. Visit their company website. Return the most specific thing on the homepage — a named programme, a specific client type they mention, a methodology, a tagline, a pricing model, anything concrete. One sentence. Stop.\n\nPerson Full Name: {{ $json['First Name'] }} {{ $json['Last Name'] }}\nCompany: {{ $json['Company Name'] }}\nRole: {{ $json.Title }}\nIndustry: {{ $json.Industry }}\nCompany Website: {{ $json['Company Website'] }}\n\nReturn ONE finding only. One sentence. No explanation.\nIf nothing is found after all eight steps, return: NOTHING FOUND",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        928,
+        16
+      ],
+      "id": "efb9e335-6eff-41e2-b664-ce966e999858",
+      "name": "Perplexity Research Agent"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1ArFXmqTEJ0h8RMKKldQ3zRHQm5FWnP1OklNIbFKrHjQ",
+          "mode": "list",
+          "cachedResultName": "coaches & consultants- 03/03/2026",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ArFXmqTEJ0h8RMKKldQ3zRHQm5FWnP1OklNIbFKrHjQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2090857512,
+          "mode": "list",
+          "cachedResultName": "Sheet4",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ArFXmqTEJ0h8RMKKldQ3zRHQm5FWnP1OklNIbFKrHjQ/edit#gid=2090857512"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $('Loop Over Items').item.json.Email }}",
+            "Icebreaker": "={{ $json.output.icebreaker }}",
+            "Shortened Company Name": "={{ $json.output.companyShortName }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "First Name",
+              "displayName": "First Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last Name",
+              "displayName": "Last Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Website",
+              "displayName": "Company Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mobile Number",
+              "displayName": "Mobile Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Icebreaker",
+              "displayName": "Icebreaker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Shortened Company Name",
+              "displayName": "Shortened Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Personal Email",
+              "displayName": "Personal Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "LinkedIn",
+              "displayName": "LinkedIn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Headline",
+              "displayName": "Headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Seniority",
+              "displayName": "Seniority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Department",
+              "displayName": "Department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "State",
+              "displayName": "State",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Country",
+              "displayName": "Country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Employees Count",
+              "displayName": "Employees Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Keywords",
+              "displayName": "Keywords",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Annual Revenue Clean",
+              "displayName": "Company Annual Revenue Clean",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Annual Revenue",
+              "displayName": "Company Annual Revenue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company SEO Description",
+              "displayName": "Company SEO Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Short Description",
+              "displayName": "Company Short Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Linkedin",
+              "displayName": "Company Linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Linkedin UID",
+              "displayName": "Company Linkedin UID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Total Funding Clean",
+              "displayName": "Company Total Funding Clean",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Total Funding",
+              "displayName": "Company Total Funding",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Technologies",
+              "displayName": "Company Technologies",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Domain Catchall",
+              "displayName": "Email Domain Catchall",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Person Photo",
+              "displayName": "Person Photo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Twitter URL",
+              "displayName": "Twitter URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Facebook URL",
+              "displayName": "Facebook URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Person ID",
+              "displayName": "Person ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company ID",
+              "displayName": "Company ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Phone Number",
+              "displayName": "Company Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Logo",
+              "displayName": "Company Logo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Twitter",
+              "displayName": "Company Twitter",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Facebook",
+              "displayName": "Company Facebook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Market Cap",
+              "displayName": "Company Market Cap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Founded Year",
+              "displayName": "Company Founded Year",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Domain",
+              "displayName": "Company Domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Raw Address",
+              "displayName": "Company Raw Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Street Address",
+              "displayName": "Company Street Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company City",
+              "displayName": "Company City",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company State",
+              "displayName": "Company State",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Country",
+              "displayName": "Company Country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company Postal Code",
+              "displayName": "Company Postal Code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1856,
+        16
+      ],
+      "id": "e1626123-9439-4485-8dfb-1109fda1aa35",
+      "name": "Write results to Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "yzeUiN4ythTNRlFP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# End-to-end outbound personalisation pipeline from lead sourcing to message generation\n",
+        "height": 832,
+        "width": 1872,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -384
+      ],
+      "id": "0cc53115-f5e1-455e-a5b1-ebc89cc52638",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Fetch Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Perplexity Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Icebreaker Generator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Icebreaker Generator Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Icebreaker Generator Agent": {
+      "main": [
+        [
+          {
+            "node": "Write results to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perplexity Research": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Perplexity Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Leads": {
+      "main": [
+        [
+          {
+            "node": "Filter Valid Prospects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Valid Prospects": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perplexity Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Icebreaker Generator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write results to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "3618e53b-08fd-4562-a0e9-f337d8b53975",
+  "meta": {
+    "instanceId": "408ecb7859ffb0e2cb83857bf326ddaeebbc5d47d49c0fe5dad30d291182c9b2"
+  },
+  "id": "9j2wBihBgGHqLe0j",
+  "tags": []
+}
